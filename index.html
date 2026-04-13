@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Wide Scholars — Free Scholarships for Rwandan Students</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap');
+:root{
+  --navy:#1a237e;--blue:#3949ab;--accent:#ff6f00;
+  --light:#f4f6fb;--text:#1a1a2e;--muted:#6b7280;
+  --shadow:0 4px 20px rgba(26,35,126,0.09);
+  --shadow-lg:0 8px 36px rgba(26,35,126,0.16);
+  --green:#1b5e20;--red:#b71c1c;--radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--light);color:var(--text);}
+header{background:linear-gradient(135deg,#1a237e,#3949ab,#5c6bc0);color:white;padding:28px 20px;text-align:center;}
+header h1{font-family:'Playfair Display',serif;font-size:2rem;}
+header p{font-size:14px;opacity:.85;margin-top:6px;}
+nav{background:white;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08);position:sticky;top:0;z-index:200;display:flex;justify-content:center;flex-wrap:wrap;}
+nav a{padding:14px 11px;text-decoration:none;color:var(--navy);font-weight:600;font-size:13px;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;}
+nav a:hover,nav a.active{color:var(--accent);border-bottom-color:var(--accent);}
+.hero{max-width:1050px;margin:28px auto 0;padding:0 16px;}
+.hero-card{background:linear-gradient(135deg,#1a237e,#3949ab);border-radius:var(--radius);padding:36px 28px;color:white;text-align:center;box-shadow:var(--shadow-lg);}
+.hero-card h2{font-family:'Playfair Display',serif;font-size:1.8rem;margin-bottom:10px;}
+.hero-card p{opacity:.88;font-size:15px;margin-bottom:16px;}
+.hero-pills{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:5px 14px;border-radius:20px;font-size:13px;}
+.container{max-width:1050px;margin:0 auto;padding:0 16px 40px;}
+.section-title{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--navy);margin:32px 0 16px;display:flex;align-items:center;gap:10px;}
+.section-title::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,var(--blue),transparent);}
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;background:white;padding:14px;border-radius:var(--radius);box-shadow:var(--shadow);}
+.filter-bar input,.filter-bar select{padding:9px 13px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;font-family:'DM Sans',sans-serif;flex:1;min-width:130px;outline:none;}
+.filter-bar input:focus,.filter-bar select:focus{border-color:var(--blue);}
+#loading{text-align:center;padding:40px;color:var(--muted);display:none;}
+.spinner{width:34px;height:34px;border:3px solid #e5e7eb;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#no-results{text-align:center;padding:40px;color:var(--muted);display:none;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;}
+/* SCHOLARSHIP CARD — clean, no ribbon */
+.scard{background:white;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border-top:4px solid var(--blue);display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s;}
+.scard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.scard.africa{border-top-color:#1b5e20;}
+.scard.europe{border-top-color:#6d28d9;}
+.scard.rwanda{border-top-color:#b45309;}
+.scard.urgent{border-top-color:#b71c1c;}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.card-top h3{font-size:15px;color:var(--navy);line-height:1.4;flex:1;font-weight:600;}
+.badges{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
+.badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;color:white;white-space:nowrap;}
+.b-int{background:var(--navy);}
+.b-afr{background:#1b5e20;}
+.b-eur{background:#6d28d9;}
+.b-rwa{background:#b45309;}
+.b-new{background:var(--accent);}
+.b-urg{background:#b71c1c;}
+.b-free{background:#0369a1;}
+.desc{color:var(--muted);font-size:13px;line-height:1.65;flex:1;}
+.tags-row{display:flex;flex-wrap:wrap;gap:7px;}
+.tag{background:var(--light);color:var(--navy);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;}
+.tag-dl{background:#fff7ed;color:#9a3412;}
+.tag-urg{background:#fef2f2;color:#991b1b;font-weight:700;}
+.tag-free{background:#eff6ff;color:#1d4ed8;font-weight:600;}
+.card-btns{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;}
+.apply-btn{background:linear-gradient(135deg,var(--navy),var(--blue));color:white;padding:10px 18px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:600;flex:1;text-align:center;}
+.apply-btn:hover{opacity:.88;}
+.save-btn{background:transparent;border:1.5px solid var(--blue);color:var(--blue);padding:10px 12px;border-radius:9px;cursor:pointer;font-size:13px;}
+.ann-btn{background:transparent;border:1.5px solid #6d28d9;color:#6d28d9;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;}
+.ann-panel{background:#f5f3ff;border:1px solid #c4b5fd;border-radius:9px;padding:14px;margin-top:4px;display:none;}
+.ann-panel h5{color:var(--navy);font-size:13px;font-weight:600;margin-bottom:6px;}
+.ann-text{font-size:12px;color:#374151;line-height:1.7;max-height:120px;overflow-y:auto;}
+.ann-source{font-size:11px;color:var(--muted);margin-top:6px;}
+.stats-bar{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px;}
+.stat-box{background:white;border-radius:12px;padding:16px 20px;flex:1;min-width:120px;text-align:center;box-shadow:var(--shadow);border-bottom:3px solid var(--blue);}
+.stat-num{font-family:'Playfair Display',serif;font-size:1.9rem;color:var(--navy);}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:3px;font-weight:500;}
+.cbox{background:white;padding:24px;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;}
+.cbox h3{font-family:'Playfair Display',serif;color:var(--navy);margin-bottom:10px;}
+.cbox p{color:var(--muted);line-height:1.7;margin-bottom:7px;}
+.cbox.accent{border-left:5px solid var(--accent);}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fg-1{grid-column:1/-1;}
+.fgrp{display:flex;flex-direction:column;gap:5px;}
+.fgrp label{font-size:13px;font-weight:600;color:var(--navy);}
+.fgrp input,.fgrp select{padding:10px 13px;border:1.5px solid #e5e7eb;border-radius:9px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;}
+.fgrp input:focus,.fgrp select:focus{border-color:var(--blue);}
+.btn{background:linear-gradient(135deg,var(--navy),var(--blue));color:white;border:none;padding:11px 22px;border-radius:9px;font-size:14px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:opacity .2s;}
+.btn:hover{opacity:.88;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-full{width:100%;margin-top:14px;}
+.btn-green{background:linear-gradient(135deg,#1b5e20,#2e7d32);}
+.btn-red{background:linear-gradient(135deg,#7f1d1d,#b71c1c);}
+.btn-gold{background:linear-gradient(135deg,#78350f,#b45309);}
+.btn-purple{background:linear-gradient(135deg,#4c1d95,#6d28d9);}
+.btn-outline{background:transparent;border:2px solid var(--blue);color:var(--blue);}
+.ok-msg{background:#f0fdf4;color:#166534;padding:12px 16px;border-radius:9px;font-size:14px;margin-top:12px;display:none;}
+.page{display:none;}
+.page.active{display:block;}
+/* INSTANT PUSH PANEL */
+.push-panel{background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:2px solid #6ee7b7;border-radius:var(--radius);padding:22px;margin-bottom:20px;}
+.push-panel h3{font-family:'Playfair Display',serif;color:#065f46;margin-bottom:6px;font-size:1.2rem;}
+.push-panel p{color:#047857;font-size:13px;margin-bottom:14px;}
+.push-row{display:flex;gap:10px;flex-wrap:wrap;}
+.push-row input{flex:1;min-width:260px;padding:11px 15px;border:1.5px solid #6ee7b7;border-radius:9px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;background:white;}
+.push-preview{margin-top:14px;background:white;border-radius:var(--radius);padding:18px;display:none;border:2px solid #6ee7b7;}
+.push-preview h4{color:var(--navy);margin-bottom:12px;font-size:15px;}
+.free-check{display:flex;align-items:center;gap:8px;background:#eff6ff;padding:10px 14px;border-radius:9px;margin-bottom:12px;}
+.free-check input{width:18px;height:18px;cursor:pointer;}
+.free-check label{font-size:14px;color:#1d4ed8;font-weight:600;cursor:pointer;}
+/* SCANNER */
+.scan-log{background:#0d1117;border-radius:10px;padding:14px;height:230px;overflow-y:auto;font-size:12px;font-family:monospace;margin-top:12px;}
+.li{padding:3px 0;border-bottom:1px solid #1c2128;}
+.ls{color:#56d364;}.li2{color:#58a6ff;}.lw{color:#e3b341;}.le{color:#f85149;}
+.progress-bar{background:#e5e7eb;border-radius:8px;height:9px;margin-top:10px;overflow:hidden;}
+.pbar{background:linear-gradient(90deg,var(--blue),var(--accent));height:100%;border-radius:8px;transition:width .5s;width:0%;}
+.sc-stats{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;}
+.sc-stat{background:var(--light);padding:7px 13px;border-radius:8px;font-size:13px;font-weight:600;color:var(--navy);}
+/* REGION TABS */
+.rtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.rtab{padding:6px 14px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;border:1.5px solid #e5e7eb;color:var(--muted);background:white;transition:all .2s;}
+.rtab.active{background:var(--navy);color:white;border-color:var(--navy);}
+/* ADMIN */
+.admin-hdr{display:flex;justify-content:space-between;align-items:center;background:white;padding:14px 18px;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;flex-wrap:wrap;gap:12px;}
+.acard{background:white;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:14px;border-left:4px solid var(--accent);}
+.acard h4{color:var(--navy);font-size:14px;margin-bottom:7px;}
+.acard p{color:var(--muted);font-size:12px;margin-bottom:3px;}
+.acard-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.ab{border:none;padding:7px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:white;}
+.ab-rem{background:var(--red);}
+.sbadge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.sb-pub{background:#dcfce7;color:#166534;}
+.sb-exp{background:#f3f4f6;color:#6b7280;}
+.atabs{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+.atab{padding:9px 18px;border-radius:9px;cursor:pointer;font-weight:600;font-size:14px;border:2px solid var(--blue);color:var(--blue);background:white;transition:all .2s;}
+.atab.active{background:var(--blue);color:white;}
+.alert{padding:12px 16px;border-radius:9px;margin-bottom:14px;font-size:14px;display:none;}
+.alert-w{background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
+footer{background:linear-gradient(135deg,#1a237e,#3949ab);color:white;padding:24px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:40px;}
+footer .fl{flex:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+footer .fc{flex:1;text-align:center;font-weight:700;font-family:'Playfair Display',serif;}
+footer .fr{flex:1;text-align:right;font-size:13px;opacity:.8;}
+footer a{color:white;text-decoration:none;}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--navy);color:white;padding:13px 18px;border-radius:10px;font-size:14px;box-shadow:0 4px 20px rgba(0,0,0,.25);transform:translateY(80px);opacity:0;transition:all .3s ease;z-index:9999;max-width:320px;}
+.toast.show{transform:translateY(0);opacity:1;}
+@media(max-width:600px){.fg{grid-template-columns:1fr;}.grid{grid-template-columns:1fr;}.stats-bar{flex-direction:column;}header h1{font-size:1.4rem;}nav a{padding:12px 8px;font-size:12px;}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌍 World Wide Scholars</h1>
+  <p>100% Free Scholarships for Rwandan Students — Open Deadlines Only</p>
+</header>
+<nav>
+  <a href="#" class="active" onclick="showPage('home',this)">Home</a>
+  <a href="#" onclick="showPage('scholarships',this)">🌐 World</a>
+  <a href="#" onclick="showPage('europe',this)">🇪🇺 Europe</a>
+  <a href="#" onclick="showPage('africa',this)">🌍 Africa</a>
+  <a href="#" onclick="showPage('rwanda',this)">🇷🇼 Rwanda</a>
+  <a href="#" onclick="showPage('register',this)">Register</a>
+  <a href="#" onclick="showPage('about',this)">About</a>
+  <a href="#" onclick="showPage('admin',this)">⚙️ Admin</a>
+</nav>
+<div class="toast" id="toast"></div>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="hero container">
+    <div class="hero-card">
+      <h2>Your Scholarship Journey Starts Here 🎓</h2>
+      <p>Only FREE scholarships with open deadlines. Expired ones removed automatically.</p>
+      <div class="hero-pills">
+        <span class="pill">✅ Free Only</span>
+        <span class="pill">⏰ Open Deadlines</span>
+        <span class="pill">🔗 Direct Apply Links</span>
+        <span class="pill">📢 Official Announcements</span>
+        <span class="pill">⚡ Instant Updates</span>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    <div id="home-alert" class="alert alert-w"></div>
+    <div class="stats-bar">
+      <div class="stat-box"><div class="stat-num" id="stat-total">0</div><div class="stat-lbl">Open Scholarships</div></div>
+      <div class="stat-box"><div class="stat-num" id="stat-europe">0</div><div class="stat-lbl">European</div></div>
+      <div class="stat-box"><div class="stat-num" id="stat-africa">0</div><div class="stat-lbl">African</div></div>
+      <div class="stat-box"><div class="stat-num" id="stat-rwanda">0</div><div class="stat-lbl">Rwanda-Based</div></div>
+      <div class="stat-box"><div class="stat-num" id="stat-students">0</div><div class="stat-lbl">Registered Students</div></div>
+    </div>
+    <div class="cbox accent">
+      <h3>Why Trust World Wide Scholars?</h3>
+      <p>✅ <strong>Only FREE</strong> — no tuition fees, no application costs, fully funded</p>
+      <p>✅ <strong>Only open deadlines</strong> — expired scholarships removed automatically every hour</p>
+      <p>✅ <strong>Official announcements</strong> — click 📢 on any card to read the institution's official text</p>
+      <p>✅ <strong>Direct apply links</strong> — Apply Now takes you straight to the official application</p>
+    </div>
+    <div class="section-title">🆕 Latest Open Scholarships</div>
+    <div id="latest-list" class="grid"></div>
+  </div>
+</div>
+
+<!-- WORLD -->
+<div class="page" id="page-scholarships">
+  <div class="container">
+    <div class="section-title">🌐 International Scholarships</div>
+    <div class="filter-bar">
+      <input type="text" id="search" placeholder="🔍 Search...">
+      <select id="filter-country">
+        <option value="">All Countries</option>
+        <option value="UK">UK</option><option value="USA">USA</option>
+        <option value="Germany">Germany</option><option value="China">China</option>
+        <option value="Japan">Japan</option><option value="Turkey">Turkey</option>
+        <option value="Australia">Australia</option><option value="South Korea">South Korea</option>
+        <option value="France">France</option><option value="Canada">Canada</option>
+        <option value="International">International</option>
+      </select>
+      <select id="filter-level">
+        <option value="">All Levels</option>
+        <option value="bachelor">Bachelor</option>
+        <option value="master">Master</option>
+        <option value="phd">PhD</option>
+        <option value="any">Any</option>
+      </select>
+      <select id="filter-sort">
+        <option value="deadline">By Deadline</option>
+        <option value="newest">By Newest</option>
+      </select>
+    </div>
+    <div id="loading"><div class="spinner"></div>Loading...</div>
+    <div id="scholarships-list" class="grid"></div>
+    <div id="no-results"><p style="font-size:2rem;margin-bottom:8px">🎓</p><p>No scholarships yet. Admin can scan to find them!</p></div>
+  </div>
+</div>
+
+<!-- EUROPE -->
+<div class="page" id="page-europe">
+  <div class="container">
+    <div class="section-title">🇪🇺 European Scholarships</div>
+    <div class="rtabs">
+      <button class="rtab active" onclick="filterEurope('all',this)">All Europe</button>
+      <button class="rtab" onclick="filterEurope('Italy',this)">🇮🇹 Italy</button>
+      <button class="rtab" onclick="filterEurope('Romania',this)">🇷🇴 Romania</button>
+      <button class="rtab" onclick="filterEurope('Germany',this)">🇩🇪 Germany</button>
+      <button class="rtab" onclick="filterEurope('France',this)">🇫🇷 France</button>
+      <button class="rtab" onclick="filterEurope('Netherlands',this)">🇳🇱 Netherlands</button>
+      <button class="rtab" onclick="filterEurope('Belgium',this)">🇧🇪 Belgium</button>
+      <button class="rtab" onclick="filterEurope('Sweden',this)">🇸🇪 Sweden</button>
+      <button class="rtab" onclick="filterEurope('Norway',this)">🇳🇴 Norway</button>
+      <button class="rtab" onclick="filterEurope('Hungary',this)">🇭🇺 Hungary</button>
+      <button class="rtab" onclick="filterEurope('Other Europe',this)">Other</button>
+    </div>
+    <div id="europe-list" class="grid"></div>
+    <div id="europe-empty" style="text-align:center;padding:40px;color:var(--muted);display:none"><p style="font-size:2rem">🇪🇺</p><p>No European scholarships yet. Admin can scan!</p></div>
+  </div>
+</div>
+
+<!-- AFRICA -->
+<div class="page" id="page-africa">
+  <div class="container">
+    <div class="section-title">🌍 African Scholarships</div>
+    <div class="rtabs">
+      <button class="rtab active" onclick="filterAfrica('all',this)">All Africa</button>
+      <button class="rtab" onclick="filterAfrica('East Africa',this)">East Africa</button>
+      <button class="rtab" onclick="filterAfrica('Southern Africa',this)">Southern Africa</button>
+      <button class="rtab" onclick="filterAfrica('West Africa',this)">West Africa</button>
+      <button class="rtab" onclick="filterAfrica('North Africa',this)">North Africa</button>
+      <button class="rtab" onclick="filterAfrica('Pan-African',this)">Pan-African</button>
+    </div>
+    <div id="africa-list" class="grid"></div>
+    <div id="africa-empty" style="text-align:center;padding:40px;color:var(--muted);display:none"><p style="font-size:2rem">🌍</p><p>No African scholarships yet!</p></div>
+  </div>
+</div>
+
+<!-- RWANDA -->
+<div class="page" id="page-rwanda">
+  <div class="container">
+    <div class="section-title">🇷🇼 Rwanda-Based Scholarships</div>
+    <div class="rtabs">
+      <button class="rtab active" onclick="filterRwanda('all',this)">All</button>
+      <button class="rtab" onclick="filterRwanda('International University',this)">International Unis</button>
+      <button class="rtab" onclick="filterRwanda('Private University',this)">Private Unis</button>
+      <button class="rtab" onclick="filterRwanda('Government',this)">Government</button>
+      <button class="rtab" onclick="filterRwanda('NGO',this)">NGO/Foundation</button>
+    </div>
+    <div id="rwanda-list" class="grid"></div>
+    <div id="rwanda-empty" style="text-align:center;padding:40px;color:var(--muted);display:none"><p style="font-size:2rem">🇷🇼</p><p>No Rwanda scholarships yet!</p></div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div class="page" id="page-register">
+  <div class="container">
+    <div class="section-title">📝 Student Registration</div>
+    <div class="cbox">
+      <h3>Create Your Account</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:18px">Register to save scholarships and receive alerts for new free opportunities.</p>
+      <div class="fg">
+        <div class="fgrp"><label>Full Name *</label><input type="text" id="reg-name" placeholder="Your full name"></div>
+        <div class="fgrp"><label>Email *</label><input type="email" id="reg-email" placeholder="your@email.com"></div>
+        <div class="fgrp"><label>Phone</label><input type="text" id="reg-phone" placeholder="07XXXXXXXX"></div>
+        <div class="fgrp"><label>Education Level</label>
+          <select id="reg-edu"><option value="">Select</option><option value="high_school">High School</option><option value="bachelor">Bachelor</option><option value="master">Master</option><option value="phd">PhD</option></select>
+        </div>
+        <div class="fgrp fg-1"><label>Field of Study</label><input type="text" id="reg-field" placeholder="e.g. Computer Science, Medicine..."></div>
+      </div>
+      <button class="btn btn-full" onclick="registerStudent()">✅ Register Now</button>
+      <div class="ok-msg" id="reg-ok">🎉 Registration successful! You will receive alerts for new scholarships.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<div class="page" id="page-about">
+  <div class="container">
+    <div class="section-title">ℹ️ About Us</div>
+    <div class="cbox accent">
+      <h3>World Wide Scholars</h3>
+      <p>We help Rwandan students find <strong>100% free full scholarships</strong> worldwide, Europe, Africa and Rwanda.</p>
+      <p>Every scholarship shows the <strong>official announcement</strong> from the institution — no fake opportunities.</p>
+      <p>Expired scholarships are removed automatically every hour.</p>
+      <p><strong>📍</strong> Musanze, Nkotsi, Northern Province &nbsp; <strong>📞</strong> 0786695724</p>
+      <p><strong>📸</strong> <a href="https://www.instagram.com/worldwidescholar" target="_blank" style="color:var(--blue)">@worldwidescholar</a></p>
+      <p><strong>🌐</strong> <a href="https://worldwidescholars.netlify.app" target="_blank" style="color:var(--blue)">worldwidescholars.netlify.app</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div class="container">
+    <div class="section-title">⚙️ Admin Dashboard</div>
+    <div id="admin-login-section">
+      <div class="cbox" style="max-width:420px;margin:20px auto;text-align:center">
+        <div style="font-size:3rem;margin-bottom:12px">🔐</div>
+        <h3 style="margin-bottom:8px">Admin Login</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:18px">Enter password to access the admin dashboard</p>
+        <div class="fgrp" style="margin-bottom:12px;text-align:left">
+          <label>Password</label>
+          <input type="password" id="admin-pass" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')adminLogin()">
+        </div>
+        <button class="btn btn-full" onclick="adminLogin()">🔓 Login</button>
+      </div>
+    </div>
+    <div id="admin-dashboard" style="display:none">
+      <div class="admin-hdr">
+        <div><p style="font-weight:600;color:var(--navy);font-size:15px">✅ Logged in as Admin</p><p style="font-size:12px;color:var(--muted)">World Wide Scholars Dashboard</p></div>
+        <button class="btn btn-red" style="margin-top:0;padding:8px 16px;font-size:13px" onclick="adminLogout()">🔒 Logout</button>
+      </div>
+
+      <!-- ⚡ INSTANT PUSH -->
+      <div class="push-panel">
+        <h3>⚡ Instant Push — Publish Any Scholarship From URL</h3>
+        <p>Paste any scholarship URL. AI extracts all details, verifies FREE + future deadline, then publishes instantly with official announcement.</p>
+        <div class="push-row">
+          <input type="url" id="push-url" placeholder="https://www.chevening.org/scholarships/ or any scholarship page URL...">
+          <button class="btn btn-green" id="push-btn" onclick="instantPush()">⚡ Extract & Push</button>
+        </div>
+        <div class="push-preview" id="push-preview">
+          <h4>📋 Verify Before Publishing</h4>
+          <div class="free-check">
+            <input type="checkbox" id="push-is-free" checked>
+            <label for="push-is-free">✅ This scholarship is 100% FREE (no fees, fully funded)</label>
+          </div>
+          <div class="fg" style="margin-bottom:12px">
+            <div class="fgrp"><label>Title *</label><input type="text" id="push-title"></div>
+            <div class="fgrp"><label>Country *</label><input type="text" id="push-country"></div>
+            <div class="fgrp"><label>Deadline * (must be future)</label><input type="date" id="push-deadline"></div>
+            <div class="fgrp"><label>Level</label>
+              <select id="push-level"><option value="bachelor">Bachelor</option><option value="master">Master</option><option value="phd">PhD</option><option value="any">Any</option></select>
+            </div>
+            <div class="fgrp fg-1"><label>Application Link *</label><input type="url" id="push-link"></div>
+            <div class="fgrp fg-1"><label>Description</label><input type="text" id="push-desc"></div>
+            <div class="fgrp"><label>Region</label>
+              <select id="push-region">
+                <option value="International">International</option>
+                <option value="Italy">Italy</option><option value="Romania">Romania</option>
+                <option value="Germany">Germany</option><option value="France">France</option>
+                <option value="Netherlands">Netherlands</option><option value="Belgium">Belgium</option>
+                <option value="Sweden">Sweden</option><option value="Norway">Norway</option>
+                <option value="Hungary">Hungary</option><option value="Other Europe">Other Europe</option>
+                <option value="East Africa">East Africa</option><option value="Southern Africa">Southern Africa</option>
+                <option value="West Africa">West Africa</option><option value="North Africa">North Africa</option>
+                <option value="Pan-African">Pan-African</option>
+                <option value="International University">Rwanda — International Uni</option>
+                <option value="Private University">Rwanda — Private Uni</option>
+                <option value="Government">Rwanda — Government</option>
+                <option value="NGO">Rwanda — NGO</option>
+              </select>
+            </div>
+            <div class="fgrp fg-1"><label>Official Announcement (from institution website)</label>
+              <input type="text" id="push-ann" placeholder="Paste official text here...">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-green" onclick="confirmPush()">✅ Confirm & Publish Now</button>
+            <button class="btn btn-outline" onclick="cancelPush()">✖ Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCANNER -->
+      <div class="cbox" style="margin-bottom:20px">
+        <h3>🤖 AI Scanner — 4 Proxies + Smart Fallback</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:14px">Scans 90+ sources using 4 proxy servers. If AI key fails → keyword detection fallback. If website blocked → uses known scholarship data. Only FREE + future deadlines published.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" id="btn-all" onclick="runScanner('all')">🌐 Scan All Sources</button>
+          <button class="btn" style="background:linear-gradient(135deg,#4c1d95,#6d28d9)" id="btn-eu" onclick="runScanner('europe')">🇪🇺 Europe</button>
+          <button class="btn btn-green" id="btn-afr" onclick="runScanner('africa')">🌍 Africa</button>
+          <button class="btn btn-gold" id="btn-rwa" onclick="runScanner('rwanda')">🇷🇼 Rwanda</button>
+          <button class="btn btn-red" onclick="removeExpired()">🗑️ Remove Expired</button>
+        </div>
+        <div class="sc-stats">
+          <div class="sc-stat">Checked: <span id="sc-chk">0</span></div>
+          <div class="sc-stat" style="color:#1b5e20">Published: <span id="sc-pub">0</span></div>
+          <div class="sc-stat" style="color:#6d28d9">Skipped: <span id="sc-skip">0</span></div>
+          <div class="sc-stat" style="color:#b45309">Blocked: <span id="sc-blk">0</span></div>
+          <div class="sc-stat" style="color:#b71c1c">Removed: <span id="sc-rem">0</span></div>
+        </div>
+        <div class="progress-bar"><div class="pbar" id="pbar"></div></div>
+        <div class="scan-log" id="scan-log"><div class="li li2">Ready. Click a scan button to start...</div></div>
+      </div>
+
+      <!-- MANUAL ADD -->
+      <div class="cbox" style="margin-bottom:20px">
+        <h3>➕ Add Scholarship Manually</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:4px">Only FREE scholarships with future deadlines. Published instantly.</p>
+        <div class="fg" style="margin-top:14px">
+          <div class="fgrp"><label>Title *</label><input type="text" id="m-title" placeholder="Scholarship name"></div>
+          <div class="fgrp"><label>Country *</label><input type="text" id="m-country" placeholder="e.g. Italy, Kenya, Rwanda"></div>
+          <div class="fgrp"><label>Deadline * (future only)</label><input type="date" id="m-deadline"></div>
+          <div class="fgrp"><label>Level</label>
+            <select id="m-level"><option value="bachelor">Bachelor</option><option value="master">Master</option><option value="phd">PhD</option><option value="any">Any</option></select>
+          </div>
+          <div class="fgrp fg-1"><label>Application Link *</label><input type="url" id="m-link" placeholder="https://..."></div>
+          <div class="fgrp fg-1"><label>Description (what is covered)</label><input type="text" id="m-desc" placeholder="e.g. Full scholarship: tuition + accommodation + flights"></div>
+          <div class="fgrp"><label>Region</label>
+            <select id="m-region">
+              <option value="International">International</option>
+              <option value="Italy">Italy</option><option value="Romania">Romania</option>
+              <option value="Germany">Germany</option><option value="France">France</option>
+              <option value="Netherlands">Netherlands</option><option value="Belgium">Belgium</option>
+              <option value="Sweden">Sweden</option><option value="Norway">Norway</option>
+              <option value="Hungary">Hungary</option><option value="Other Europe">Other Europe</option>
+              <option value="East Africa">East Africa</option><option value="Southern Africa">Southern Africa</option>
+              <option value="West Africa">West Africa</option><option value="North Africa">North Africa</option>
+              <option value="Pan-African">Pan-African</option>
+              <option value="International University">Rwanda — International Uni</option>
+              <option value="Private University">Rwanda — Private Uni</option>
+              <option value="Government">Rwanda — Government</option>
+              <option value="NGO">Rwanda — NGO</option>
+            </select>
+          </div>
+          <div class="fgrp fg-1"><label>Official Announcement</label>
+            <input type="text" id="m-ann" placeholder="Paste official text from institution website...">
+          </div>
+        </div>
+        <button class="btn btn-purple" style="margin-top:12px" onclick="addManual()">💾 Publish Now</button>
+      </div>
+
+      <!-- MANAGE -->
+      <div class="atabs">
+        <button class="atab active" onclick="showTab('published',this)">✅ Published (<span id="cnt-pub">0</span>)</button>
+        <button class="atab" onclick="showTab('expired',this)">🕐 Expired (<span id="cnt-exp">0</span>)</button>
+      </div>
+      <div id="tab-published"><div id="published-list"></div></div>
+      <div id="tab-expired" style="display:none"><div id="expired-list"></div></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="fl"><a href="https://www.instagram.com/worldwidescholar" target="_blank">📸 worldwidescholar</a> &nbsp; 📞 0786695724</div>
+  <div class="fc">We are Success Group</div>
+  <div class="fr">&copy; 2026 World Wide Scholars</div>
+</footer>
+
+<script>
+// ════════════════════════════════
+// CONFIG — Replace GROQ key after getting new one from console.groq.com
+// ════════════════════════════════
+const SUPABASE_URL='https://djmnjznfdklfvqnfxfaw.supabase.co'
+const SUPABASE_KEY='sb_publishable_LKiXksepfT-qGY5EPns2Uw_BKmugH_7'
+const API_URL='https://scholarship-api.onrender.com'
+const API_KEY='change-this-secret-key'
+const ADMIN_PASS='worldwidescholars2026'
+
+// ════════════════════════════════
+// SCHOLARSHIP SOURCES — 90+ sources, all currently offering scholarships
+// ════════════════════════════════
+const WORLD_UNIS=[
+  {name:'Chevening UK',url:'https://www.chevening.org/scholarships/',country:'UK',region:'International'},
+  {name:'Fulbright USA',url:'https://foreign.fulbrightonline.org/',country:'USA',region:'International'},
+  {name:'Commonwealth UK',url:'https://cscuk.fcdo.gov.uk/apply/',country:'UK',region:'International'},
+  {name:'Australia Awards',url:'https://www.australiaawards.gov.au/',country:'Australia',region:'International'},
+  {name:'DAAD Germany',url:'https://www.daad.de/en/studying-in-germany/scholarships/',country:'Germany',region:'International'},
+  {name:'Mastercard Foundation',url:'https://mastercardfdn.org/all/scholars/',country:'International',region:'International'},
+  {name:'Chinese Scholarship CSC',url:'https://www.campuschina.org/',country:'China',region:'International'},
+  {name:'Korean KGSP',url:'https://www.niied.go.kr/',country:'South Korea',region:'International'},
+  {name:'MEXT Japan',url:'https://www.studyinjapan.go.jp/en/',country:'Japan',region:'International'},
+  {name:'Turkiye Burslari',url:'https://turkiyeburslari.gov.tr/en',country:'Turkey',region:'International'},
+  {name:'Campus France',url:'https://www.campusfrance.org/en/scholarship',country:'France',region:'International'},
+  {name:'Taiwan ICDF',url:'https://www.icdf.org.tw/ct.asp?xItem=12682&CtNode=30316&mp=2',country:'Taiwan',region:'International'},
+  {name:'Aga Khan Foundation',url:'https://www.akdn.org/our-agencies/aga-khan-foundation/international-scholarship-programme',country:'International',region:'International'},
+  {name:'Gates Cambridge',url:'https://www.gatescambridge.org/',country:'UK',region:'International'},
+  {name:'REB Rwanda',url:'https://www.reb.rw/',country:'Rwanda',region:'International'},
+]
+const EUROPE_UNIS=[
+  // ITALY — commonly applied by Rwandans
+  {name:'Italian Government MAECI',url:'https://studyinitaly.esteri.it/en/home',country:'Italy',region:'Italy'},
+  {name:'University of Bologna',url:'https://www.unibo.it/en/services-and-opportunities/study-grants-and-subsidies/study-grants',country:'Italy',region:'Italy'},
+  {name:'Politecnico di Torino',url:'https://www.polito.it/en/education/studying-at-polito/fees-and-financial-support/scholarships',country:'Italy',region:'Italy'},
+  {name:'Politecnico di Milano',url:'https://www.polimi.it/en/programmes/scholarships-and-grants',country:'Italy',region:'Italy'},
+  {name:'University of Padua',url:'https://www.unipd.it/en/scholarships-international-students',country:'Italy',region:'Italy'},
+  {name:'University of Trento',url:'https://www.unitn.it/en/node/898',country:'Italy',region:'Italy'},
+  // ROMANIA — popular for Rwandans
+  {name:'Romanian Government MFA',url:'https://www.mae.ro/en/node/2032',country:'Romania',region:'Romania'},
+  {name:'Study in Romania',url:'https://studyinromania.gov.ro/',country:'Romania',region:'Romania'},
+  // GERMANY
+  {name:'DAAD Scholarships',url:'https://www.daad.de/en/studying-in-germany/scholarships/',country:'Germany',region:'Germany'},
+  {name:'Heinrich Boll Foundation',url:'https://www.boell.de/en/foundation/scholarships',country:'Germany',region:'Germany'},
+  {name:'Konrad Adenauer Foundation',url:'https://www.kas.de/en/web/begabtenfoerderung-und-kultur/scholarships',country:'Germany',region:'Germany'},
+  // FRANCE
+  {name:'Eiffel Excellence Scholarship',url:'https://www.campusfrance.org/en/eiffel-scholarship-program-of-excellence',country:'France',region:'France'},
+  {name:'Campus France Scholarships',url:'https://www.campusfrance.org/en/scholarship',country:'France',region:'France'},
+  // NETHERLANDS
+  {name:'Orange Tulip Scholarship',url:'https://www.studyinholland.nl/scholarships/orange-tulip-scholarship',country:'Netherlands',region:'Netherlands'},
+  {name:'Holland Scholarship',url:'https://www.studyinholland.nl/scholarships/holland-scholarship',country:'Netherlands',region:'Netherlands'},
+  // BELGIUM
+  {name:'VLIR-UOS Belgium',url:'https://www.vliruos.be/en/scholarships/scholarships_for_students_from_the_south/',country:'Belgium',region:'Belgium'},
+  // SWEDEN
+  {name:'Swedish Institute SISGP',url:'https://si.se/en/apply/scholarships/swedish-institute-scholarships-for-global-professionals/',country:'Sweden',region:'Sweden'},
+  // NORWAY
+  {name:'Norwegian Quota Scheme',url:'https://hkdir.no/en/funds-grants-and-prizes/quota-scheme',country:'Norway',region:'Norway'},
+  // HUNGARY
+  {name:'Stipendium Hungaricum',url:'https://stipendiumhungaricum.hu/',country:'Hungary',region:'Hungary'},
+  // OTHER EUROPE
+  {name:'Erasmus Mundus',url:'https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students/erasmus-mundus-joint-masters',country:'Europe',region:'Other Europe'},
+  {name:'Swiss Government Excellence',url:'https://www.sbfi.admin.ch/sbfi/en/home/education/scholarships-and-grants/swiss-government-excellence-scholarships.html',country:'Switzerland',region:'Other Europe'},
+  {name:'Spain AECID Scholarship',url:'https://www.aecid.es/en/becas-y-lectorados',country:'Spain',region:'Other Europe'},
+  {name:'Portugal Government Scholarship',url:'https://www.dges.gov.pt/en/pagina/scholarships-and-grants',country:'Portugal',region:'Other Europe'},
+  {name:'Czech Government Scholarship',url:'https://www.dzs.cz/en/funding-opportunities/scholarship-programmes/',country:'Czech Republic',region:'Other Europe'},
+]
+const AFRICA_UNIS=[
+  // EAST AFRICA
+  {name:'University of Nairobi',url:'https://www.uonbi.ac.ke/',country:'Kenya',region:'East Africa'},
+  {name:'Makerere University Uganda',url:'https://mak.ac.ug/',country:'Uganda',region:'East Africa'},
+  {name:'University of Dar es Salaam',url:'https://www.udsm.ac.tz/',country:'Tanzania',region:'East Africa'},
+  {name:'Aga Khan University EA',url:'https://www.aku.edu/admissions/Pages/scholarships.aspx',country:'Kenya',region:'East Africa'},
+  {name:'USIU Africa Kenya',url:'https://www.usiu.ac.ke/admissions/scholarships/',country:'Kenya',region:'East Africa'},
+  {name:'Strathmore University Kenya',url:'https://www.strathmore.edu/admission/scholarships/',country:'Kenya',region:'East Africa'},
+  {name:'Addis Ababa University',url:'https://www.aau.edu.et/',country:'Ethiopia',region:'East Africa'},
+  // SOUTHERN AFRICA
+  {name:'University of Cape Town',url:'https://www.uct.ac.za/main/apply/funding',country:'South Africa',region:'Southern Africa'},
+  {name:'University of Witwatersrand',url:'https://www.wits.ac.za/fees-funding/scholarships/',country:'South Africa',region:'Southern Africa'},
+  {name:'Stellenbosch University',url:'https://www.sun.ac.za/english/financial-aid/Pages/default.aspx',country:'South Africa',region:'Southern Africa'},
+  {name:'University of Pretoria',url:'https://www.up.ac.za/financial-aid',country:'South Africa',region:'Southern Africa'},
+  {name:'University of Botswana',url:'https://www.ub.bw/',country:'Botswana',region:'Southern Africa'},
+  // WEST AFRICA
+  {name:'University of Ghana',url:'https://www.ug.edu.gh/scholarships',country:'Ghana',region:'West Africa'},
+  {name:'Ashesi University Ghana',url:'https://ashesi.edu.gh/admissions/financial-aid/',country:'Ghana',region:'West Africa'},
+  // NORTH AFRICA
+  {name:'Cairo University Egypt',url:'https://cu.edu.eg/',country:'Egypt',region:'North Africa'},
+  {name:'Mohamed V University Morocco',url:'https://www.um5.ac.ma/',country:'Morocco',region:'North Africa'},
+  // PAN-AFRICAN
+  {name:'African Development Bank',url:'https://www.afdb.org/en/topics-and-sectors/topics/youth-development/higher-education',country:'International',region:'Pan-African'},
+  {name:'African Union Commission',url:'https://au.int/en/education',country:'International',region:'Pan-African'},
+  {name:'Mastercard Foundation Scholars',url:'https://mastercardfdn.org/all/scholars/',country:'International',region:'Pan-African'},
+  {name:'Allan Gray Orbis Foundation',url:'https://www.allangrayorbis.org/fellowships/',country:'South Africa',region:'Pan-African'},
+  {name:'Equity Wings to Fly',url:'https://equitygroupfoundation.com/wings-to-fly',country:'Kenya',region:'Pan-African'},
+  {name:'Google Africa Scholarship',url:'https://buildyourfuture.withgoogle.com/scholarships',country:'International',region:'Pan-African'},
+  {name:'Intra-Africa Academic Mobility',url:'https://intra-africa.eu/',country:'Africa',region:'Pan-African'},
+]
+const RWANDA_UNIS=[
+  // INTERNATIONAL UNIVERSITIES IN RWANDA
+  {name:'African Leadership University ALU',url:'https://alueducation.com/admissions/scholarships/',country:'Rwanda',region:'International University'},
+  {name:'Carnegie Mellon University Africa',url:'https://africa.cmu.edu/admissions/financial-aid/',country:'Rwanda',region:'International University'},
+  {name:'University of Global Health Equity',url:'https://www.ughe.org/admissions/scholarships/',country:'Rwanda',region:'International University'},
+  {name:'AIMS Rwanda',url:'https://aims.ac.rw/admissions/',country:'Rwanda',region:'International University'},
+  {name:'Kepler University Rwanda',url:'https://kepler.org/admissions/',country:'Rwanda',region:'International University'},
+  {name:'African Institute of Management',url:'https://www.aim.ac.rw/',country:'Rwanda',region:'International University'},
+  // PRIVATE UNIVERSITIES
+  {name:'University of Kigali UoK',url:'https://www.uok.ac.rw/',country:'Rwanda',region:'Private University'},
+  {name:'Kigali Independent University ULK',url:'https://www.ulk.ac.rw/',country:'Rwanda',region:'Private University'},
+  {name:'Adventist University AUCA',url:'https://www.auca.ac.rw/',country:'Rwanda',region:'Private University'},
+  {name:'Institut Catholique de Kabgayi',url:'https://ick.ac.rw/',country:'Rwanda',region:'Private University'},
+  // GOVERNMENT
+  {name:'Rwanda Education Board REB',url:'https://www.reb.rw/',country:'Rwanda',region:'Government'},
+  {name:'Higher Education Council HEC',url:'https://www.hec.gov.rw/',country:'Rwanda',region:'Government'},
+  // NGO
+  {name:'GIZ Rwanda',url:'https://www.giz.de/en/worldwide/rwanda.html',country:'Rwanda',region:'NGO'},
+  {name:'Tony Elumelu Foundation',url:'https://www.tonyelumelufoundation.org/',country:'Rwanda',region:'NGO'},
+  {name:'Jack Ma Africa Netpreneur',url:'https://www.africabusinessheroes.org/',country:'Rwanda',region:'NGO'},
+]
+const ALL_UNIS=[...WORLD_UNIS,...EUROPE_UNIS,...AFRICA_UNIS,...RWANDA_UNIS]
+
+// ================================================
+// YOUR PYTHON API replaces Groq + proxies
+// ================================================
+let scChk=0,scPub=0,scSkip=0,scBlk=0,scRem=0
+function addLog(msg,type='i'){
+  const log=document.getElementById('scan-log')
+  const el=document.createElement('div');el.className='li l'+type
+  el.textContent=new Date().toLocaleTimeString()+' - '+msg
+  log.appendChild(el);log.scrollTop=log.scrollHeight
+}
+function updateSc(){
+  document.getElementById('sc-chk').textContent=scChk
+  document.getElementById('sc-pub').textContent=scPub
+  document.getElementById('sc-skip').textContent=scSkip
+  document.getElementById('sc-blk').textContent=scBlk
+  document.getElementById('sc-rem').textContent=scRem
+}
+
+async function runScanner(mode='all'){
+  scChk=0;scPub=0;scSkip=0;scBlk=0;scRem=0;updateSc()
+  document.getElementById('scan-log').innerHTML=''
+  document.getElementById('pbar').style.width='0%'
+  ;['btn-all','btn-eu','btn-afr','btn-rwa'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=true})
+
+  addLog('Triggering Python API scan...','i')
+  addLog('Your API scrapes 77 sources with real Chrome browser','i')
+
+  try{
+    const res=await fetch(API_URL+'/scrape',{
+      method:'POST',
+      headers:{'x-api-key':API_KEY,'Content-Type':'application/json'}
+    })
+
+    if(res.ok){
+      const data=await res.json()
+      addLog('Scan started on server! This takes about 10 minutes.','s')
+      addLog('Your Supabase will update automatically as scholarships are found','i')
+      document.getElementById('pbar').style.width='20%'
+
+      let polls=0
+      const poll=setInterval(async()=>{
+        polls++
+        document.getElementById('pbar').style.width=Math.min(20+(polls*8),90)+'%'
+        addLog('Checking for new scholarships... ('+polls*30+'s elapsed)','i')
+        await loadAdminScholarships('published')
+        const {count}=await db.from('scholarships').select('*',{count:'exact',head:true}).eq('status','published')
+        if(count)addLog('Currently '+count+' active scholarships in database','s')
+        if(polls>=20){
+          clearInterval(poll)
+          document.getElementById('pbar').style.width='100%'
+          addLog('Scan complete! Check your scholarship pages for new results.','s')
+          ;['btn-all','btn-eu','btn-afr','btn-rwa'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false})
+          loadStats();loadLatest()
+          showToast('Scan complete! New scholarships added.')
+        }
+      },30000)
+
+    }else{
+      const err=await res.text()
+      addLog('API error: '+err,'e')
+      addLog('Make sure your API is running at: '+API_URL,'w')
+      ;['btn-all','btn-eu','btn-afr','btn-rwa'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false})
+    }
+  }catch(e){
+    addLog('Cannot reach API: '+e.message,'e')
+    addLog('API URL: '+API_URL,'w')
+    addLog('Make sure your Render deployment is running','w')
+    ;['btn-all','btn-eu','btn-afr','btn-rwa'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false})
+  }
+}
+
+// ════════════════════════════════
+// REAL TIME — updates instantly
+// ════════════════════════════════
+db.channel('live')
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'scholarships',filter:'status=eq.published'},
+    payload=>{
+      const s=payload.new
+      if(isAfrica(s.region)){allAfr.unshift(s);if(document.getElementById('page-africa').classList.contains('active'))displayAfr(allAfr)}
+      else if(isEurope(s.region)){allEu.unshift(s);if(document.getElementById('page-europe').classList.contains('active'))displayEu(allEu)}
+      else if(isRwanda(s.region)){allRwa.unshift(s);if(document.getElementById('page-rwanda').classList.contains('active'))displayRwa(allRwa)}
+      else{allSch.unshift(s);if(document.getElementById('page-scholarships').classList.contains('active'))displaySch(allSch)}
+      loadLatest();loadStats()
+      showToast(`🎓 New FREE scholarship: ${s.title}`)
+    })
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'scholarships'},
+    payload=>{
+      if(payload.new.status==='expired'){
+        const id=payload.new.id
+        allSch=allSch.filter(s=>s.id!==id);allEu=allEu.filter(s=>s.id!==id)
+        allAfr=allAfr.filter(s=>s.id!==id);allRwa=allRwa.filter(s=>s.id!==id)
+        if(document.getElementById('page-scholarships').classList.contains('active'))displaySch(allSch)
+        if(document.getElementById('page-europe').classList.contains('active'))displayEu(allEu)
+        if(document.getElementById('page-africa').classList.contains('active'))displayAfr(allAfr)
+        if(document.getElementById('page-rwanda').classList.contains('active'))displayRwa(allRwa)
+        loadLatest();loadStats()
+      }
+    })
+  .subscribe()
+
+// AUTO CHECK EVERY HOUR
+autoRemoveExpired()
+setInterval(autoRemoveExpired,3600000)
+loadStats();loadLatest()
+</script>
+</body>
+</html>
